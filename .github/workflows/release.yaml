@@ -21,13 +21,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Publishes every feature and template whose version in devcontainer-*.json is not on GHCR
-      # yet; versions that are already published are skipped. Regenerates each README.md.
-      - name: Publish features & templates
+      # Each step publishes every feature or template whose version in devcontainer-*.json is not
+      # on GHCR yet, skips versions that are already published, and regenerates each README.md.
+      # The action refuses to publish features and templates in the same step.
+      - name: Publish features
         uses: devcontainers/action@v1
         with:
           publish-features: "true"
           base-path-to-features: "./features/src"
+          generate-docs: "true"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish templates
+        uses: devcontainers/action@v1
+        with:
           publish-templates: "true"
           base-path-to-templates: "./templates/src"
           generate-docs: "true"
