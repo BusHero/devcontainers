@@ -25,7 +25,7 @@
         "texliveVersion": {
             "type": "string",
             "description": "The version of TexLive to install",
-            "default": "2025"
+            "default": "2026"
         }
     }
 }
