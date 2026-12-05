@@ -1,13 +1,20 @@
-# cpanm
 
-# 
+# cpanm (cpanm)
+
+
+
+## Example Usage
 
 ```json
 "features": {
-    "ghcr.io/bushero/devcontainers/features/cpanm:1.1.2": {}
+    "ghcr.io/BusHero/devcontainers/cpanm:1": {}
 }
 ```
 
+
+
+
+
 ---
 
-_Note: This file was auto-generated from the [devcontainer-feature.json](/features/src/cpanm/devcontainer-feature.json). Add additional notes to a `Notes.md`._
+_Note: This file was auto-generated from the [devcontainer-feature.json](https://github.com/BusHero/devcontainers/blob/main/features/src/cpanm/devcontainer-feature.json).  Add additional notes to a `NOTES.md`._

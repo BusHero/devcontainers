@@ -1,12 +1,17 @@
-# nuke build
 
-# Add support for nuke build
+# nuke build (nuke)
+
+Add support for nuke build
+
+## Example Usage
 
 ```json
 "features": {
-    "ghcr.io/bushero/devcontainers/features/nuke:1.5.2": {}
+    "ghcr.io/BusHero/devcontainers/nuke:1": {}
 }
 ```
+
+
 
 ## Customizations
 
@@ -14,6 +19,8 @@
 
 - `nuke.support`
 
+
+
 ---
 
-_Note: This file was auto-generated from the [devcontainer-feature.json](/features/src/nuke/devcontainer-feature.json). Add additional notes to a `Notes.md`._
+_Note: This file was auto-generated from the [devcontainer-feature.json](https://github.com/BusHero/devcontainers/blob/main/features/src/nuke/devcontainer-feature.json).  Add additional notes to a `NOTES.md`._
