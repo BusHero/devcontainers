@@ -10,11 +10,6 @@
       "resolved": "ghcr.io/devcontainers/features/docker-in-docker@sha256:5f3e2005aad161ce3ff7700b2603f11935348c039f9166960efd050d69cd3014",
       "integrity": "sha256:5f3e2005aad161ce3ff7700b2603f11935348c039f9166960efd050d69cd3014"
     },
-    "ghcr.io/devcontainers/features/dotnet:2.2.0": {
-      "version": "2.2.0",
-      "resolved": "ghcr.io/devcontainers/features/dotnet@sha256:a072ed506fe8116ddf852198c06df0260365e5a4114c97d6089751ddfce13316",
-      "integrity": "sha256:a072ed506fe8116ddf852198c06df0260365e5a4114c97d6089751ddfce13316"
-    },
     "ghcr.io/devcontainers/features/github-cli:latest": {
       "version": "1.0.13",
       "resolved": "ghcr.io/devcontainers/features/github-cli@sha256:13b301a039ce9e0bb07d45ea0c106c946cfff01c3b9844bbec6b0c7bacba8de3",

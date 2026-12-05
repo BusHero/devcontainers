@@ -1,5 +1,5 @@
 ARG alpine_version=
-FROM mcr.microsoft.com/devcontainers/base:alpine-${alpine_version}
+FROM dhi.io/devcontainers-base:4-alpine-dev
 
 RUN apk update \
     && apk upgrade \

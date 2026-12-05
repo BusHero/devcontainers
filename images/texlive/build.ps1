@@ -1,12 +1,11 @@
-$texlive_version = '2025'
-$alpine_version = '3.20'
+$texlive_version = '2026'
 
 $schemes = @(
-    "basic",
-    "medium",
-    "minimal",
-    "small",
-    "full"
+    'basic',
+    'medium',
+    'minimal',
+    'small',
+    'full'
 )
 
 foreach ($scheme in $schemes) {
@@ -15,7 +14,7 @@ foreach ($scheme in $schemes) {
             --build-arg scheme=${scheme} `
             --build-arg texlive_version=$texlive_version `
             --build-arg alpine_version=${alpine_version} `
-            --tag "bus1hero/texlive:${texlive_version}-${scheme}-alpine.${alpine_version}" `
+            --tag "bus1hero/texlive:${texlive_version}-${scheme}-alpine" `
             --push `
             .
     }

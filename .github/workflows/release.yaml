@@ -1,57 +1,17 @@
-name: "Release Dev Container Templates & Generate Documentation"
+name: "Release Features & Templates"
 on:
+  push:
+    branches: [main]
+    paths:
+      - "features/src/**"
+      - "templates/src/**"
   workflow_dispatch:
 
+concurrency: release
+
 jobs:
-  deploy-templates:
-    name: Deploy Templates
-    if: ${{ github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v3
-        with:
-          fetch-depth: 0
-      - name: Install Node
-        uses: actions/setup-node@v3
-      - name: Install dev containers
-        run: npm install -g @devcontainers/cli
-      - uses: actions/setup-dotnet@v4
-        with:
-          global-json-file: global.json
-      - name: "Publish Templates"
-        run: dotnet run --project build -- --categories publish-templates
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Create PR for Documentation
-        id: push_image_info
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -e
-          echo "Start."
-
-          # Configure git and Push updates
-          git config --global user.email github-actions@github.com
-          git config --global user.name github-actions
-          git config pull.rebase false
-
-          branch=automated-documentation-update-$GITHUB_RUN_ID
-          git checkout -b $branch
-          message='Automated documentation update'
-
-          # Add / update and commit
-          git add */**/README.md
-          git commit -m 'Automated documentation update [skip ci]' || export NO_UPDATES=true
-
-          # Push
-          if [ "$NO_UPDATES" != "true" ] ; then
-              git push origin "$branch"
-              gh pr create --title "$message" --body "$message"
-          fi
-
-  deploy-features:
-    name: Deploy Features
+  release:
+    name: Publish & generate documentation
     if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     permissions:
@@ -59,39 +19,38 @@ jobs:
       pull-requests: write
       packages: write
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
+
+      # Publishes every feature and template whose version in devcontainer-*.json is not on GHCR
+      # yet; versions that are already published are skipped. Regenerates each README.md.
+      - name: Publish features & templates
+        uses: devcontainers/action@v1
         with:
-          fetch-depth: 0
-      - name: Install Node
-        uses: actions/setup-node@v3
-      - name: Install dev containers
-        run: npm install -g @devcontainers/cli
-      - uses: actions/setup-dotnet@v4
-        with:
-          global-json-file: global.json
-      - name: "Publish Features"
-        run: dotnet run --project build -- --categories publish-features
+          publish-features: "true"
+          base-path-to-features: "./features/src"
+          publish-templates: "true"
+          base-path-to-templates: "./templates/src"
+          generate-docs: "true"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Create PR for Documentation
-        id: push_image_info
+
+      - name: Open a PR with the regenerated documentation
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
-          echo "Start."
-          # Configure git and Push updates
           git config --global user.email github-actions@github.com
           git config --global user.name github-actions
-          git config pull.rebase false
-          branch=automated-documentation-update-$GITHUB_RUN_ID
-          git checkout -b $branch
-          message='Automated documentation update'
-          # Add / update and commit
-          git add */**/README.md
-          git commit -m 'Automated documentation update [skip ci]' || export NO_UPDATES=true
-          # Push
-          if [ "$NO_UPDATES" != "true" ] ; then
-              git push origin "$branch"
-              gh pr create --title "$message" --body "$message"
+
+          git add -- 'features/src/*/README.md' 'templates/src/*/README.md'
+          if git diff --cached --quiet; then
+            echo "Documentation is up to date."
+            exit 0
           fi
+
+          branch=automated-documentation-update-$GITHUB_RUN_ID
+          message='Automated documentation update'
+          git checkout -b "$branch"
+          git commit -m "$message"
+          git push origin "$branch"
+          gh pr create --title "$message" --body "$message"

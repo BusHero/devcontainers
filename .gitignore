@@ -1,5 +1,2 @@
 .gitconfig
 .idea/
-
-# ModularPipelines run reports and history
-.modularpipelines/
