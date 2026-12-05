@@ -1,14 +1,14 @@
 {
-	"debian": {
-		"image": "debian:latest",
-		"features": {
-			"nuke": {}
-		},
-		"containerEnv": {
-			"DOTNET_NOLOGO": "1",
-			"NUKE_TELEMETRY_OPTOUT": "1"
-		}
-	},
+	// "debian": {
+	// 	"image": "debian:latest",
+	// 	"features": {
+	// 		"nuke": {}
+	// 	},
+	// 	"containerEnv": {
+	// 		"DOTNET_NOLOGO": "1",
+	// 		"NUKE_TELEMETRY_OPTOUT": "1"
+	// 	}
+	// }
 	"alpine": {
 		"image": "alpine:latest",
 		"features": {
@@ -20,7 +20,7 @@
 		}
 	},
 	"dotnet-installed": {
-		"image": "mcr.microsoft.com/dotnet/sdk:8.0-alpine",
+		"image": "mcr.microsoft.com/dotnet/sdk:10.0-alpine",
 		"user": "foo",
 		"features": {
 			"nuke": {}
