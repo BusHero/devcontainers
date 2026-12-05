@@ -5,6 +5,7 @@ $schemes = @(
     'medium',
     'minimal',
     'small',
+    'tetex',
     'full'
 )
 

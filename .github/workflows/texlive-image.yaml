@@ -1,0 +1,117 @@
+name: "Build TeX Live Image"
+on:
+  push:
+    branches: [main]
+    paths:
+      - "images/texlive/**"
+      - ".github/workflows/texlive-image.yaml"
+  pull_request:
+    paths:
+      - "images/texlive/**"
+      - ".github/workflows/texlive-image.yaml"
+  workflow_dispatch:
+    inputs:
+      texlive_version:
+        description: "TeX Live year to install, e.g. 2025 (empty: the default in install-texlive.sh)"
+        type: string
+        default: ""
+      push:
+        description: "Push the images to Docker Hub"
+        type: boolean
+        default: true
+
+concurrency:
+  group: texlive-image-${{ github.ref }}-${{ inputs.texlive_version }}
+  cancel-in-progress: true
+
+env:
+  IMAGE: bus1hero/texlive
+
+jobs:
+  build:
+    name: Build texlive ${{ matrix.scheme }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        scheme: [minimal, basic, small, medium, tetex, full]
+    steps:
+      - uses: actions/checkout@v4
+
+      # A manual run can pick the year; otherwise use the default of install-texlive.sh. Years
+      # other than that default are installed from the frozen tlnet-final archive on tug.org.
+      - name: Pick the TeX Live version
+        id: version
+        env:
+          REQUESTED: ${{ inputs.texlive_version }}
+        run: |
+          version="${REQUESTED:-$(sed -n 's/^default_version=//p' images/texlive/common/install-texlive.sh)}"
+          if ! [[ "$version" =~ ^[0-9]{4}$ ]]; then
+            echo "::error::TeX Live version must be a four-digit year, got '$version'."
+            exit 1
+          fi
+          echo "texlive=$version" >> "$GITHUB_OUTPUT"
+
+      # Pushes happen on main, or on a manual run that asks for them; pull requests only build.
+      - name: Decide whether to push
+        id: push
+        env:
+          PUSH: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.push && github.ref == 'refs/heads/main') }}
+        run: echo "push=$PUSH" >> "$GITHUB_OUTPUT"
+
+      # scheme-full needs more room than a fresh runner has free.
+      - name: Free disk space
+        if: ${{ matrix.scheme == 'full' }}
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          docker system prune -af
+          df -h /
+
+      - uses: docker/setup-buildx-action@v3
+
+      # The base image comes from Docker Hardened Images, which needs a Docker Hub login too.
+      - name: Log in to dhi.io
+        uses: docker/login-action@v3
+        with:
+          registry: dhi.io
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Log in to Docker Hub
+        if: ${{ steps.push.outputs.push == 'true' }}
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # Tags: <year>-<scheme>-alpine moves to every new build; <year>-<scheme>-alpine-<YYYYMMDD>
+      # never changes once the day is over, so it can be pinned or rolled back to. Labels record
+      # the source repository, commit, build time, license and the TeX Live year and scheme.
+      - name: Compute tags and labels
+        id: meta
+        uses: docker/metadata-action@v5
+        env:
+          TAG: ${{ steps.version.outputs.texlive }}-${{ matrix.scheme }}-alpine
+        with:
+          images: ${{ env.IMAGE }}
+          flavor: latest=false
+          tags: |
+            type=raw,value=${{ env.TAG }},priority=200
+            type=raw,value=${{ env.TAG }}-{{date 'YYYYMMDD' tz='UTC'}},priority=100
+          labels: |
+            org.opencontainers.image.title=TeX Live ${{ steps.version.outputs.texlive }} (scheme-${{ matrix.scheme }}) on Alpine
+            org.opencontainers.image.description=TeX Live ${{ steps.version.outputs.texlive }} with scheme-${{ matrix.scheme }}, on the Alpine dev container base image
+            org.opencontainers.image.version=${{ env.TAG }}
+            org.opencontainers.image.licenses=GPL-2.0-only
+
+      - name: Build${{ steps.push.outputs.push == 'true' && ' and push' || '' }}
+        uses: docker/build-push-action@v6
+        with:
+          context: images/texlive
+          platforms: linux/amd64
+          build-args: |
+            scheme=${{ matrix.scheme }}
+            texlive_version=${{ steps.version.outputs.texlive }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          push: ${{ steps.push.outputs.push == 'true' }}

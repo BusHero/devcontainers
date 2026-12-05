@@ -1,6 +1,6 @@
 ARG scheme=minimal
-ARG texliveVersion=2025
-FROM bus1hero/texlive:${texliveVersion}-${scheme}-alpine.3.20
+ARG texliveVersion=2026
+FROM bus1hero/texlive:${texliveVersion}-${scheme}-alpine
 
 RUN apk update \
     && apk upgrade \
