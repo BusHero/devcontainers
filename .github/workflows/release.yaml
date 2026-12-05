@@ -19,7 +19,7 @@ jobs:
       pull-requests: write
       packages: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Each step publishes every feature or template whose version in devcontainer-*.json is not
       # on GHCR yet, skips versions that are already published, and regenerates each README.md.

@@ -19,7 +19,7 @@ jobs:
       features: ${{ steps.changes.outputs.features }}
       templates: ${{ steps.changes.outputs.templates }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: List changed features & templates
@@ -45,7 +45,7 @@ jobs:
     name: Validate feature definitions
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: devcontainers/action@v1
         with:
           validate-only: "true"
@@ -61,7 +61,7 @@ jobs:
       matrix:
         feature: ${{ fromJSON(needs.changes.outputs.features) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: npm install -g @devcontainers/cli
       - name: Test '${{ matrix.feature }}'
         env:
@@ -85,7 +85,7 @@ jobs:
       matrix:
         template: ${{ fromJSON(needs.changes.outputs.templates) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: npm install -g @devcontainers/cli
       - name: Test '${{ matrix.template }}'
         env:

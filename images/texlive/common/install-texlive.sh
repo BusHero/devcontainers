@@ -8,8 +8,8 @@ tlversion=${1:-"$default_version"}
 installer_archive=install-tl-unx.tar.gz
 
 if [ "$tlversion" = "$default_version" ]; then
-    installer_url='http://mirror.ctan.org/systems/texlive/tlnet/'
-    repository=
+    installer_url='https://mirrors.mit.edu/CTAN/systems/texlive/tlnet'
+    repository="$installer_url"
 else
     installer_url="\
 ftp://tug.org/historic/systems/texlive/$tlversion/tlnet-final"
@@ -17,7 +17,7 @@ ftp://tug.org/historic/systems/texlive/$tlversion/tlnet-final"
 ftp://tug.org/historic/systems/texlive/$tlversion/tlnet-final"
 fi
 
-wget --no-verbose \
+wget --no-verbose --tries=3 \
      "$installer_url/$installer_archive" \
      "$installer_url/$installer_archive".sha512 \
      "$installer_url/$installer_archive".sha512.asc \
@@ -26,7 +26,7 @@ wget --no-verbose \
 gpg --keyserver keyserver.ubuntu.com \
     --receive-key 0xC78B82D8C79512F79CC0D7C80D5E5D9106BAB6BC || exit 5
 gpg --verify "$installer_archive".sha512.asc || exit 5
-sha512sum "$installer_archive".sha512 || exit 5
+sha512sum -c "$installer_archive".sha512 || exit 5
 
 mkdir -p ./install-tl
 tar --strip-components 1 -zvxf "$installer_archive" -C "$PWD/install-tl" \

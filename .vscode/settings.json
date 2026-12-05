@@ -2,4 +2,11 @@
 	"files.exclude": {
 		"**/.idea": true,
 	},
+	// The publish action rejects a "$schema" key in these files, so map the schemas here instead.
+	"json.schemas": [
+		{
+			"fileMatch": ["features/src/*/devcontainer-feature.json"],
+			"url": "https://raw.githubusercontent.com/devcontainers/spec/main/schemas/devContainerFeature.schema.json"
+		}
+	],
 }
