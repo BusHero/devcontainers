@@ -15,8 +15,11 @@ jobs:
         uses: actions/setup-node@v3
       - name: Install dev containers
         run: npm install -g @devcontainers/cli
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
       - name: "Publish Templates"
-        run: ./build.sh PublishTemplate
+        run: dotnet run --project build -- --categories publish-templates
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -63,8 +66,11 @@ jobs:
         uses: actions/setup-node@v3
       - name: Install dev containers
         run: npm install -g @devcontainers/cli
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
       - name: "Publish Features"
-        run: ./build.sh PublishFeatures
+        run: dotnet run --project build -- --categories publish-features
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Create PR for Documentation

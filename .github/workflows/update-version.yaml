@@ -12,15 +12,12 @@ jobs:
         with:
           fetch-depth: 0
           repository: ${{ github.event.pull_request.head.repo.full_name }}
-      - name: "Cache: .nuke/temp, ~/.nuget/packages"
-        uses: actions/cache@v3
+      - uses: actions/setup-dotnet@v4
         with:
-          path: |
-            .nuke/temp
-            ~/.nuget/packages
-          key: ${{ runner.os }}-${{ hashFiles('**/global.json', '**/*.csproj', '**/Directory.Packages.props') }}
+          global-json-file: global.json
       - name: run update features
         run: |
+          dotnet build build
           for feature in features/src/*; do
-            ./build.sh ReleaseFeature -Feature ${feature##*/};
+            dotnet run --project build --no-build -- --categories release-feature --feature "${feature##*/}"
           done

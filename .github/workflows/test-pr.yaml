@@ -11,6 +11,10 @@ on:
     # Weekly full run (Monday 03:17 UTC) to catch breakage from upstream base images.
     - cron: "17 3 * * 1"
 
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
+
 jobs:
   changes:
     name: Detect changed features & templates
@@ -18,30 +22,24 @@ jobs:
     outputs:
       templates: ${{ steps.changed_files.outputs.templates }}
       features: ${{ steps.changed_files.outputs.features }}
-      changesToNuke: ${{ steps.changed_files.outputs.changesToNuke }}
+      pipelineChanged: ${{ steps.changed_files.outputs.pipelineChanged }}
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
         name: pull branch
         with:
           fetch-depth: 0
           repository: ${{ github.event.pull_request.head.repo.full_name }}
-      - name: "Cache: .nuke/temp, ~/.nuget/packages"
-        uses: actions/cache@v3
+      - uses: actions/setup-dotnet@v4
         with:
-          path: |
-            .nuke/temp
-            ~/.nuget/packages
-          key: ${{ runner.os }}-${{ hashFiles('**/global.json', '**/*.csproj', '**/Directory.Packages.props') }}
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: "**/*.csproj"
       - name: find changed templates & features
         id: changed_files
         env:
           ALL: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.all) }}
-        run: |
-          if [ "$ALL" = "true" ]; then
-            ./build.sh ListTemplatesAndFeatures -All -GithubOutput "$GITHUB_OUTPUT"
-          else
-            ./build.sh ListTemplatesAndFeatures -GithubOutput "$GITHUB_OUTPUT"
-          fi
+        # GITHUB_OUTPUT is read from the environment by GithubOutputModule.
+        run: dotnet run --project build -- --categories changes --all "$ALL"
 
   test-templates:
     if: ${{ needs.changes.outputs.templates }}
@@ -53,24 +51,22 @@ jobs:
       matrix:
         template: ${{ fromJSON(needs.changes.outputs.templates) }}
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: "Cache: .nuke/temp, ~/.nuget/packages"
-        uses: actions/cache@v3
+      - uses: actions/setup-dotnet@v4
         with:
-          path: |
-            .nuke/temp
-            ~/.nuget/packages
-          key: ${{ runner.os }}-${{ hashFiles('**/global.json', '**/*.csproj', '**/Directory.Packages.props') }}
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: "**/*.csproj"
       - name: Install Node
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v4
       - name: Install dev containers
         run: npm install -g @devcontainers/cli
       - name: Run test for '${{ matrix.template }}'
         id: smoke_test
-        # BuildTemplate brings the dev container up, then triggers TestTemplate.
-        run: ./build.sh BuildTemplate -Template '${{ matrix.template }}'
+        # BuildTemplateModule brings the dev container up, then TestTemplateModule runs its tests.
+        run: dotnet run --project build -- --categories test-template --template '${{ matrix.template }}'
 
   test-features:
     if: ${{ needs.changes.outputs.features }}
@@ -82,28 +78,26 @@ jobs:
       matrix:
         feature: ${{ fromJSON(needs.changes.outputs.features) }}
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: "Cache: .nuke/temp, ~/.nuget/packages"
-        uses: actions/cache@v3
+      - uses: actions/setup-dotnet@v4
         with:
-          path: |
-            .nuke/temp
-            ~/.nuget/packages
-          key: ${{ runner.os }}-${{ hashFiles('**/global.json', '**/*.csproj', '**/Directory.Packages.props') }}
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: "**/*.csproj"
       - name: Install Node
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v4
       - name: Install dev containers
         run: npm install -g @devcontainers/cli
       - name: Run test for '${{ matrix.feature }}'
         id: smoke_test
-        run: ./build.sh TestFeature -Feature '${{ matrix.feature }}'
+        run: dotnet run --project build -- --categories test-feature --feature '${{ matrix.feature }}'
 
-  test-nuke:
-    if: ${{ needs.changes.outputs.changesToNuke == 'true' }}
+  test-pipeline:
+    if: ${{ needs.changes.outputs.pipelineChanged == 'true' }}
     needs: [changes]
-    name: Test nuke
+    name: Test pipeline
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -111,22 +105,13 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: "9.x.x"
-      - name: "Cache: .nuke/temp, ~/.nuget/packages"
-        uses: actions/cache@v3
-        with:
-          path: |
-            .nuke/temp
-            ~/.nuget/packages
-          key: ${{ runner.os }}-${{ hashFiles('**/global.json', '**/*.csproj', '**/Directory.Packages.props') }}
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: "**/*.csproj"
+      # The release tests commit and tag in this checkout, so they need a branch and an identity.
       - run: git switch -c test-branch
       - run: |
-          dotnet nuget add source \
-            https://nuget.pkg.github.com/BusHero/index.json \
-            --name github \
-            --username BusHero \
-            --password ${{ secrets.GITHUB_TOKEN }} \
-            --store-password-in-clear-text
-          dotnet restore
-      - run: dotnet build --no-restore
-      - run: dotnet test --no-build --no-restore
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+      - run: dotnet build devcontainers.sln
+      - run: dotnet test devcontainers.sln --no-build

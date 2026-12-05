@@ -1,8 +1,6 @@
 using System.Text.Json;
 using CliWrap;
 using CliWrap.Builders;
-using Nuke.Common;
-using Nuke.Common.IO;
 using Xunit.Abstractions;
 
 namespace build.test;
@@ -30,7 +28,7 @@ internal sealed class CustomFixture(ITestOutputHelper output) : IAsyncDisposable
 
     public bool KeepCommits { get; init; }
 
-    public AbsolutePath RootDirectory => NukeBuild.RootDirectory;
+    public string RootDirectory { get; } = Build.Infrastructure.RepositoryLayout.FindRoot(AppContext.BaseDirectory);
 
     public async ValueTask DisposeAsync()
     {
@@ -124,7 +122,7 @@ internal sealed class CustomFixture(ITestOutputHelper output) : IAsyncDisposable
 
     public string CreateTempFile()
     {
-        var path = RootDirectory / $"tmpFile{Guid.NewGuid():N}";
+        var path = Path.Combine(RootDirectory, $"tmpFile{Guid.NewGuid():N}");
 
         CreateTempFile(path);
 
@@ -164,64 +162,41 @@ internal sealed class CustomFixture(ITestOutputHelper output) : IAsyncDisposable
         return document.RootElement.GetProperty("version").GetString();
     }
 
-    public async Task RunCreateReleaseCommitTarget(Feature feature)
-    {
-        await RunBuild(args => args
-            .Add("--target")
-            .Add("CreateVersionChangeCommit")
-            .Add("--feature")
-            .Add(feature));
-    }
+    public Task RunCreateReleaseCommitTarget(Feature feature) =>
+        RunModule("CommitFeatureReleaseModule", feature);
 
-    public async Task RunVersionTarget(Feature feature)
-    {
-        await RunBuild(args => args
-            .Add("Version")
-            .Add("--feature")
-            .Add(feature));
-    }
+    public Task RunVersionTarget(Feature feature) =>
+        RunModule("BumpFeatureVersionModule", feature);
 
-    public async Task RunCreateReleaseTagTarget(Feature feature)
-    {
-        await RunBuild(args => args
-            .Add("CreateReleaseTag")
-            .Add("--feature")
-            .Add(feature));
-    }
+    public Task RunCreateReleaseTagTarget(Feature feature) =>
+        RunModule("TagFeatureReleaseModule", feature);
 
-    public async Task RunGenerateDocumentationTarget(Feature feature)
-    {
-        await RunBuild(args => args
-            .Add("GenerateDocumentationFeature")
-            .Add("--feature")
-            .Add(feature));
-    }
+    public Task RunGenerateDocumentationTarget(Feature feature) =>
+        RunModule("GenerateFeatureReadmeModule", feature);
 
-    public async Task RunReleaseFeature(Feature feature)
-    {
-        await RunBuild(args => args
-            .Add("ReleaseFeature")
-            .Add("--feature")
-            .Add(feature), false);
-    }
+    public Task RunReleaseFeature(Feature feature) =>
+        RunPipeline(args => args
+            .Add("--categories").Add("release-feature")
+            .Add("--feature").Add(feature));
 
-    private async Task RunBuild(
-        Func<ArgumentsBuilder, ArgumentsBuilder> configure,
-        bool skip = true)
+    /// <summary>Runs one module plus the modules it depends on (ModularPipelines' --module).</summary>
+    private Task RunModule(string module, Feature feature) =>
+        RunPipeline(args => args
+            .Add("--module").Add(module)
+            .Add("--feature").Add(feature));
+
+    /// <summary>
+    /// Runs the pipeline the way CI does. build.dll is copied next to the tests through the
+    /// project reference, so no extra build is needed.
+    /// </summary>
+    private async Task RunPipeline(Func<ArgumentsBuilder, ArgumentsBuilder> configure)
     {
         await Cli.Wrap("dotnet")
-            .WithArguments(args =>
-            {
-                configure(args
-                    .Add("run")
-                    .Add("--project")
-                    .Add(RootDirectory / "build"))
-                .Add("--no-logo");
-
-                if (skip)
-                    args.Add("--skip");
-            })
-            .WithStandardOutputPipe(PipeTarget.ToDelegate(Console.WriteLine))
+            .WithArguments(args => configure(args
+                    .Add(Path.Combine(AppContext.BaseDirectory, "build.dll")))
+                .Add("--rootdirectory").Add(RootDirectory))
+            .WithWorkingDirectory(RootDirectory)
+            .WithStandardOutputPipe(PipeTarget.ToDelegate(output.WriteLine))
             .WithStandardErrorPipe(PipeTarget.ToDelegate(output.WriteLine))
             .ExecuteAsync();
     }

@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Nuke.Common.IO;
 
 namespace build.test;
 
@@ -9,24 +8,19 @@ public static class FeatureExtensions
 		this Feature feature,
 		Version version) => new($"feature_{feature}_{version}");
 
-	public static AbsolutePath GetRoot(
+	public static string GetRoot(
 		this Feature feature,
-		AbsolutePath projectRoot) => projectRoot
-			/ "features"
-			/ "src"
-			/ feature;
+		string projectRoot) => Path.Combine(projectRoot, "features", "src", feature);
 
-	public static AbsolutePath GetConfig(
+	public static string GetConfig(
 		this Feature featureName,
-		AbsolutePath projectRoot)
-		=> featureName.GetRoot(projectRoot)
-			/ "devcontainer-feature.json";
+		string projectRoot)
+		=> Path.Combine(featureName.GetRoot(projectRoot), "devcontainer-feature.json");
 
-	public static AbsolutePath GetDocumentation(
+	public static string GetDocumentation(
 		this Feature featureName,
-		AbsolutePath projectRoot)
-		=> featureName.GetRoot(projectRoot)
-			/ "README.md";
+		string projectRoot)
+		=> Path.Combine(featureName.GetRoot(projectRoot), "README.md");
 
 	public static string GetRelativePathToConfig(this Feature feature)
 		=> Path.Combine("features", "src", feature, "devcontainer-feature.json");
@@ -36,7 +30,7 @@ public static class FeatureExtensions
 
 	public static async Task<string?> GetVersion(
 		this Feature feature,
-		AbsolutePath projectRoot)
+		string projectRoot)
 	{
 		var featureConfig = feature.GetConfig(projectRoot);
 		await using var fileStream = File.OpenRead(featureConfig);
@@ -45,11 +39,11 @@ public static class FeatureExtensions
 		return document.RootElement.GetProperty("version").GetString();
 	}
 
-	public static AbsolutePath CreateTempFile(
+	public static string CreateTempFile(
 		this Feature feature,
-		AbsolutePath root)
+		string root)
 	{
-		var path = feature.GetRoot(root) / $"tmp_{Guid.NewGuid():N}";
+		var path = Path.Combine(feature.GetRoot(root), $"tmp_{Guid.NewGuid():N}");
 
 		using var _ = File.Create(path);
 
