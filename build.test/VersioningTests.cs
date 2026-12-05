@@ -1,5 +1,4 @@
 using FluentAssertions.Execution;
-using Nuke.Common.IO;
 using Xunit.Abstractions;
 
 namespace build.test;
@@ -173,7 +172,7 @@ public sealed class VersioningTests(ITestOutputHelper output) : IAsyncLifetime
 
         modifiedFiles
             .Should()
-            .Contain(_fixture.RootDirectory.GetRelativePathTo(tempFile));
+            .Contain(Path.GetRelativePath(_fixture.RootDirectory, tempFile));
     }
 
     [Theory, AutoData]

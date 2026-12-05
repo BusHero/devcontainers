@@ -1,8 +1,6 @@
-using JetBrains.Annotations;
 
 namespace build.test;
 
-[UsedImplicitly]
 public sealed record Feature
 {
 	private readonly string _name;
