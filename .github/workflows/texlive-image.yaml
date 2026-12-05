@@ -9,6 +9,10 @@ on:
     paths:
       - "images/texlive/**"
       - ".github/workflows/texlive-image.yaml"
+  schedule:
+    # Weekly rebuild (Sunday 04:23 UTC) so Alpine security fixes reach the images through
+    # `apk upgrade`, and the Monday test run uses fresh images.
+    - cron: "23 4 * * 0"
   workflow_dispatch:
     inputs:
       texlive_version:
@@ -26,6 +30,13 @@ concurrency:
 
 env:
   IMAGE: bus1hero/texlive
+  # Pushes happen on main, on the weekly rebuild, or on a manual run that asks for them;
+  # pull requests only build.
+  PUSH: ${{ github.event_name == 'push' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.push && github.ref == 'refs/heads/main') }}
+  # Dated tags (<year>-<scheme>-alpine-<YYYYMMDD>) to keep per year and scheme; older ones are deleted.
+  KEEP_DATED_TAGS: 4
+  # The scheme behind the <year> and latest tags.
+  DEFAULT_SCHEME: basic
 
 jobs:
   build:
@@ -45,18 +56,18 @@ jobs:
         env:
           REQUESTED: ${{ inputs.texlive_version }}
         run: |
-          version="${REQUESTED:-$(sed -n 's/^default_version=//p' images/texlive/common/install-texlive.sh)}"
+          default="$(sed -n 's/^default_version=//p' images/texlive/common/install-texlive.sh)"
+          version="${REQUESTED:-$default}"
           if ! [[ "$version" =~ ^[0-9]{4}$ ]]; then
             echo "::error::TeX Live version must be a four-digit year, got '$version'."
             exit 1
           fi
           echo "texlive=$version" >> "$GITHUB_OUTPUT"
+          # Only the default year is the newest; tags without a year must never move to an older one.
+          echo "newest=$([ "$version" = "$default" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
-      # Pushes happen on main, or on a manual run that asks for them; pull requests only build.
       - name: Decide whether to push
         id: push
-        env:
-          PUSH: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.push && github.ref == 'refs/heads/main') }}
         run: echo "push=$PUSH" >> "$GITHUB_OUTPUT"
 
       # scheme-full needs more room than a fresh runner has free.
@@ -84,20 +95,32 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      # Tags: <year>-<scheme>-alpine moves to every new build; <year>-<scheme>-alpine-<YYYYMMDD>
-      # never changes once the day is over, so it can be pinned or rolled back to. Labels record
-      # the source repository, commit, build time, license and the TeX Live year and scheme.
+      # Tags, for example for a 2026 basic build:
+      #   2026-basic-alpine           full name, moves to every new build
+      #   2026-basic-alpine-YYYYMMDD  this build; never changes once the day is over
+      #   2026-basic                  short name; every short tag means Alpine
+      #   basic                       newest year of the scheme (default year only)
+      #   2026                        the year's default scheme (default scheme only)
+      #   latest                      newest year, default scheme
+      # Labels record the source repository, commit, build time, license, TeX Live year and scheme.
       - name: Compute tags and labels
         id: meta
         uses: docker/metadata-action@v6
         env:
+          YEAR: ${{ steps.version.outputs.texlive }}
           TAG: ${{ steps.version.outputs.texlive }}-${{ matrix.scheme }}-alpine
+          NEWEST: ${{ steps.version.outputs.newest == 'true' }}
+          IS_DEFAULT_SCHEME: ${{ matrix.scheme == env.DEFAULT_SCHEME }}
         with:
           images: ${{ env.IMAGE }}
           flavor: latest=false
           tags: |
             type=raw,value=${{ env.TAG }},priority=200
             type=raw,value=${{ env.TAG }}-{{date 'YYYYMMDD' tz='UTC'}},priority=100
+            type=raw,value=${{ env.YEAR }}-${{ matrix.scheme }},priority=90
+            type=raw,value=${{ matrix.scheme }},priority=80,enable=${{ env.NEWEST }}
+            type=raw,value=${{ env.YEAR }},priority=70,enable=${{ env.IS_DEFAULT_SCHEME }}
+            type=raw,value=latest,priority=60,enable=${{ env.NEWEST == 'true' && env.IS_DEFAULT_SCHEME == 'true' }}
           labels: |
             org.opencontainers.image.title=TeX Live ${{ steps.version.outputs.texlive }} (scheme-${{ matrix.scheme }}) on Alpine
             org.opencontainers.image.description=TeX Live ${{ steps.version.outputs.texlive }} with scheme-${{ matrix.scheme }}, on the Alpine dev container base image
@@ -115,3 +138,19 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           push: ${{ steps.push.outputs.push == 'true' }}
+
+  cleanup:
+    name: Delete old dated tags
+    needs: [build]
+    # Only after every scheme was pushed; the script itself is skipped when nothing was pushed.
+    if: ${{ needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Delete dated tags beyond the newest ${{ env.KEEP_DATED_TAGS }}
+        if: ${{ env.PUSH == 'true' }}
+        env:
+          KEEP: ${{ env.KEEP_DATED_TAGS }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: bash scripts/cleanup-dated-tags.sh "$IMAGE"
