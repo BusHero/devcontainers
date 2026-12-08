@@ -8,7 +8,11 @@ tlversion=${1:-"$default_version"}
 installer_archive=install-tl-unx.tar.gz
 
 if [ "$tlversion" = "$default_version" ]; then
-    installer_url='https://mirrors.mit.edu/CTAN/systems/texlive/tlnet'
+    # mirror.ctan.org redirects each request to a nearby mirror. Resolve it once, so the
+    # archive, its checksum and the package repository all come from the same mirror.
+    installer_url="$(curl -fsSL -o /dev/null -w '%{url_effective}' \
+        https://mirror.ctan.org/systems/texlive/tlnet/)" || exit 1
+    installer_url="${installer_url%/}"
     repository="$installer_url"
 else
     installer_url="\
@@ -23,8 +27,9 @@ wget --no-verbose --tries=3 \
      "$installer_url/$installer_archive".sha512.asc \
     || exit 1
 
-gpg --keyserver keyserver.ubuntu.com \
-    --receive-key 0xC78B82D8C79512F79CC0D7C80D5E5D9106BAB6BC || exit 5
+# The TeX Live signing key (C78B 82D8 C795 12F7 9CC0 D7C8 0D5E 5D91 06BA B6BC), stored in
+# the repository so the build does not depend on a keyserver. From https://tug.org/texlive/files/texlive.asc
+gpg --import /root/texlive.asc || exit 5
 gpg --verify "$installer_archive".sha512.asc || exit 5
 sha512sum -c "$installer_archive".sha512 || exit 5
 
@@ -34,6 +39,12 @@ tar --strip-components 1 -zvxf "$installer_archive" -C "$PWD/install-tl" \
 
 ./install-tl/install-tl ${repository:+-repository "$repository"} \
                         --profile=/root/texlive.profile
+
+# The installer records the resolved mirror as the package repository. Point tlmgr back at
+# the redirector, so later updates in downstream images don't depend on that one mirror.
+if [ "$tlversion" = "$default_version" ]; then
+    tlmgr option repository https://mirror.ctan.org/systems/texlive/tlnet || exit 1
+fi
 
 rm -rf ./install-tl \
    "$installer_archive" \

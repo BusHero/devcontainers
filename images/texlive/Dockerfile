@@ -1,30 +1,24 @@
-ARG alpine_version=
 FROM dhi.io/devcontainers-base:4-alpine-dev
 
-RUN [ -f /etc/alpine-release ] || \
-    (. /etc/os-release && echo "${VERSION_ID}" > /etc/alpine-release)
-
-RUN apk update \
-    && apk upgrade \
-    && apk --no-cache add \
-    alpine-sdk \
+# Runtime packages. The perl-* packages are the latexindent dependencies, taken from Alpine
+# so that no compiler or cpanm is needed. musl-utils provides ldd, which the TeX Live
+# installer needs to detect musl and install the x86_64-linuxmusl binaries.
+RUN apk upgrade --no-cache \
+    && apk add --no-cache \
+    curl \
     freetype \
     fontconfig \
-    gnupg \
     gzip \
+    musl-utils \
     perl \
+    perl-file-homedir \
+    perl-log-dispatch \
+    perl-module-pluggable \
+    perl-unicode-linebreak \
+    perl-yaml-tiny \
     tar \
     wget \
-    xz \
-    perl-app-cpanminus \
-    perl-dev
-
-RUN curl -L http://cpanmin.us | perl - App::cpanminus \
-    && cpanm Module::Pluggable@5.2 \
-    && cpanm Log::Dispatch::File@2.71 \
-    && cpanm File::HomeDir@1.006 \
-    && cpanm http://www.cpan.org/authors/id/N/NE/NEZUMI/Unicode-LineBreak-2019.001.tar.gz \
-    && cpanm YAML::Tiny@1.74
+    xz
 
 ARG texlive_bin='/opt/texlive/texdir/bin'
 RUN TEXLIVE_ARCH="$(uname -m)-linuxmusl" && \
@@ -35,16 +29,22 @@ ENV PATH="${texlive_bin}/default:${PATH}"
 
 WORKDIR /root
 
-COPY common/texlive.profile /root/texlive.profile
-COPY common/install-texlive.sh /root/install-texlive.sh
+COPY common/texlive.profile common/install-texlive.sh common/texlive.asc /root/
 
+# gnupg only verifies the installer, so it is removed in the same layer.
 ARG texlive_version=
 ARG scheme=
-RUN echo "selected_scheme scheme-${scheme}" >> /root/texlive.profile \
+RUN apk add --no-cache --virtual .texlive-install-deps gnupg \
+    && echo "selected_scheme scheme-${scheme}" >> /root/texlive.profile \
     && sh /root/install-texlive.sh $texlive_version \
-    && rm -f /root/texlive.profile \
-    /root/install-texlive.sh
-RUN if [ `which luaotf  load-tool` ] ; then TERM=dumb luaotfload-tool --update; fi \
+    && apk del .texlive-install-deps \
+    && rm -rf /root/texlive.profile /root/install-texlive.sh /root/texlive.asc /root/.gnupg
+
+RUN if command -v luaotfload-tool >/dev/null; then TERM=dumb luaotfload-tool --update; fi \
     && chmod -R o+w /opt/texlive/texdir/texmf-var
 
 COPY LICENSE /LICENSE
+
+# DHI Alpine images omit /etc/alpine-release, which VS Code uses to pick its musl server.
+RUN [ -f /etc/alpine-release ] || \
+    (. /etc/os-release && echo "${VERSION_ID}" > /etc/alpine-release)
