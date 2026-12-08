@@ -63,6 +63,15 @@ tar --strip-components 1 -zvxf "$installer_archive" -C "$PWD/install-tl" \
                         --profile=/root/texlive.profile \
     || exit 1
 
+# tlcockpit, a JavaFX GUI for tlmgr that can't run in a container, bundles 2018 versions of
+# jackson-databind and logback that account for almost every vulnerability scanners report in
+# the medium and full schemes. Remove it in the same layer as the install, so it adds no size.
+# --force is needed because collection-binextra depends on it; tlmgr remembers the forced
+# removal, so a later tlmgr update --all doesn't install it again.
+if tlmgr info --only-installed --data name tlcockpit 2>/dev/null | grep -qx tlcockpit; then
+    tlmgr remove --force tlcockpit || exit 1
+fi
+
 # The installer records the resolved mirror as the package repository. Point tlmgr back at
 # the redirector, so later updates in downstream images don't depend on that one mirror.
 if [ "$tlversion" = "$default_version" ]; then

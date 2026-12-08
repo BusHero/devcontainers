@@ -67,6 +67,10 @@ In a dev container:
 - `/etc/alpine-release`, which the hardened base image leaves out. VS Code needs it to install
   its Alpine server in a dev container.
 
+`tlcockpit`, the graphical front end for `tlmgr`, is removed: it can't run without a display,
+and it bundles old Java libraries with known vulnerabilities. `tlmgr update --all` won't
+install it again.
+
 There is no compiler in the image. Add `alpine-sdk` with `apk add` if you need one.
 
 ## License
