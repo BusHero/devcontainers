@@ -52,4 +52,4 @@ COPY LICENSE /LICENSE
 # /etc/alpine-release, which other tools use to detect Alpine.
 RUN sed -i -E 's/^(ID|VERSION_ID)="([^"]*)"$/\1=\2/' /etc/os-release \
     && { [ -f /etc/alpine-release ] || \
-        (. /etc/os-release && echo "${VERSION_ID}" > /etc/alpine-release); }
+    (. /etc/os-release && echo "${VERSION_ID}" > /etc/alpine-release); }

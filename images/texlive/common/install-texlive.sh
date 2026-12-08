@@ -72,11 +72,10 @@ if tlmgr info --only-installed --data name tlcockpit 2>/dev/null | grep -qx tlco
     tlmgr remove --force tlcockpit || exit 1
 fi
 
-# The installer records the resolved mirror as the package repository. Point tlmgr back at
-# the redirector, so later updates in downstream images don't depend on that one mirror.
-if [ "$tlversion" = "$default_version" ]; then
-    tlmgr option repository https://mirror.ctan.org/systems/texlive/tlnet || exit 1
-fi
+# tlmgr keeps the mirror the installer used as its package repository. Don't point it at
+# mirror.ctan.org: tlmgr refuses a repository older than the installation, and the redirector
+# can pick a mirror that lags a few revisions behind this one, which breaks tlmgr install and
+# tlmgr update --self in every image built on this one. The install mirror is never older.
 
 rm -rf ./install-tl \
    "$installer_archive" \

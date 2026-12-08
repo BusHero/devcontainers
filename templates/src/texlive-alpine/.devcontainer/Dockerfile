@@ -6,15 +6,18 @@ RUN apk update \
     && apk upgrade \
     && apk --no-cache add \
     git \
-    openjdk11
+    openjdk21
 
 WORKDIR /
 
+# ltex-ls-plus, the language server of the LTeX+ extension. Unpacked to /ltex-ls, the path
+# ltex.ltex-ls.path points to in devcontainer.json; the archive's own top folder is
+# ltex-ls-plus-<version>. It needs Java 21 or newer.
 ARG ltex_version=
-ADD https://github.com/valentjn/ltex-ls/releases/download/${ltex_version}/ltex-ls-${ltex_version}.tar.gz /ltex-ls.tar.gz
-RUN tar -xzf /ltex-ls.tar.gz \
-    && mv ltex-ls-${ltex_version} /ltex-ls \
-    && rm ltex-ls.tar.gz
+ADD https://github.com/ltex-plus/ltex-ls-plus/releases/download/${ltex_version}/ltex-ls-plus-${ltex_version}.tar.gz /ltex-ls-plus.tar.gz
+RUN mkdir -p /ltex-ls \
+    && tar -xzf /ltex-ls-plus.tar.gz --strip-components 1 -C /ltex-ls \
+    && rm /ltex-ls-plus.tar.gz
 
 ENV latexindent_settings_file="mysettings.yaml"
 ENV texlive_bin="/opt/texlive/texdir/bin"

@@ -5,13 +5,13 @@
 		"args": {
 			"scheme": "${templateOption:texliveScheme}",
 			"texliveVersion": "${templateOption:texliveVersion}",
-			"ltex_version": "15.2.0"
+			"ltex_version": "19.0.0"
 		}
 	},
 	"customizations": {
 		"vscode": {
 			"extensions": [
-				"valentjn.vscode-ltex",
+				"ltex-plus.vscode-ltex-plus",
 				"James-Yu.latex-workshop",
 				"ms-azuretools.vscode-docker"
 			],

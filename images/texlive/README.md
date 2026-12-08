@@ -58,8 +58,10 @@ In a dev container:
 
 ## What else is included
 
-- `tlmgr`, set to download from [mirror.ctan.org](https://mirror.ctan.org), with package
-  backups turned off to keep derived images small.
+- `tlmgr`, set to download from the CTAN mirror the image was installed from, which is never
+  older than the image, and with package backups turned off to keep derived images small. If
+  that mirror is ever unavailable, switch with
+  `tlmgr option repository https://mirror.ctan.org/systems/texlive/tlnet`.
 - The Perl modules that `latexindent` needs, from Alpine packages. `latexindent` itself is in
   `medium` and `full`; on other schemes, run `tlmgr install latexindent`.
 - The `luaotfload` font cache, built during the image build in schemes that include it, so
