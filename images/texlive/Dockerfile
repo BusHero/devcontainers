@@ -45,6 +45,11 @@ RUN if command -v luaotfload-tool >/dev/null; then TERM=dumb luaotfload-tool --u
 
 COPY LICENSE /LICENSE
 
-# DHI Alpine images omit /etc/alpine-release, which VS Code uses to pick its musl server.
-RUN [ -f /etc/alpine-release ] || \
-    (. /etc/os-release && echo "${VERSION_ID}" > /etc/alpine-release)
+# DHI Alpine images write ID="alpine" and VERSION_ID="3.24" in /etc/os-release, quoted, where
+# Alpine writes them bare. The VS Code Dev Containers extension reads these values with the
+# quotes, doesn't recognize Alpine, and installs its glibc server, whose requirements check then
+# fails with "Illegal option -p". Write them bare, as Alpine does. DHI also leaves out
+# /etc/alpine-release, which other tools use to detect Alpine.
+RUN sed -i -E 's/^(ID|VERSION_ID)="([^"]*)"$/\1=\2/' /etc/os-release \
+    && { [ -f /etc/alpine-release ] || \
+        (. /etc/os-release && echo "${VERSION_ID}" > /etc/alpine-release); }

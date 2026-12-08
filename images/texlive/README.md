@@ -64,8 +64,9 @@ In a dev container:
   `medium` and `full`; on other schemes, run `tlmgr install latexindent`.
 - The `luaotfload` font cache, built during the image build in schemes that include it, so
   LuaLaTeX doesn't build it on first use.
-- `/etc/alpine-release`, which the hardened base image leaves out. VS Code needs it to install
-  its Alpine server in a dev container.
+- `/etc/os-release` with `ID=alpine` and `VERSION_ID` unquoted, as on standard Alpine. The
+  hardened base quotes them, which stops VS Code from recognizing Alpine in a dev container.
+  `/etc/alpine-release`, which the hardened base leaves out, is added too.
 
 `tlcockpit`, the graphical front end for `tlmgr`, is removed: it can't run without a display,
 and it bundles old Java libraries with known vulnerabilities. `tlmgr update --all` won't
