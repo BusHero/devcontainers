@@ -142,6 +142,12 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           push: ${{ steps.push.outputs.push == 'true' }}
+          # Attach an SBOM and full build provenance to the image. Docker Scout reads them to
+          # see the exact package list and the base image, so it can match the base's
+          # vulnerability data, and its supply chain attestation policy is met. The build
+          # receives no secrets, so the build arguments recorded in mode=max are safe to publish.
+          sbom: true
+          provenance: mode=max
 
   cleanup:
     name: Delete old dated tags
