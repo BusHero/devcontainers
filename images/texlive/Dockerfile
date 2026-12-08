@@ -1,6 +1,9 @@
 ARG alpine_version=
 FROM dhi.io/devcontainers-base:4-alpine-dev
 
+RUN [ -f /etc/alpine-release ] || \
+    (. /etc/os-release && echo "${VERSION_ID}" > /etc/alpine-release)
+
 RUN apk update \
     && apk upgrade \
     && apk --no-cache add \
