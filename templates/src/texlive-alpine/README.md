@@ -7,11 +7,11 @@ A template for TexLive with Alpine linux
 
 | Options Id | Description | Type | Default Value |
 |-----|-----|-----|-----|
-| imageVariant | Ubuntu version (use ubuntu-22.04 or ubuntu-18.04 on local arm64/Apple Silicon): | string | jammy |
-| greeting | Select a pre-made greeting, or enter your own | string | hey |
+| texliveScheme | The scheme of TexLive to install | string | basic |
+| texliveVersion | The version of TexLive to install | string | 2026 |
 
 
 
 ---
 
-_Note: This file was auto-generated from the [devcontainer-template.json](https://github.com/BusHero/devcontainer-template-test/blob/main/src/texlive-alpine/devcontainer-template.json).  Add additional notes to a `NOTES.md`._
+_Note: This file was auto-generated from the [devcontainer-template.json](https://github.com/BusHero/devcontainers/blob/main/templates/src/texlive-alpine/devcontainer-template.json).  Add additional notes to a `NOTES.md`._
