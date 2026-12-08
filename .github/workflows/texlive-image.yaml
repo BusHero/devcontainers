@@ -1,13 +1,17 @@
 name: "Build TeX Live Image"
 on:
+  # The README is only the Docker Hub description (texlive-description.yaml); it doesn't
+  # change the image, so a README-only change doesn't rebuild it.
   push:
     branches: [main]
     paths:
       - "images/texlive/**"
+      - "!images/texlive/README.md"
       - ".github/workflows/texlive-image.yaml"
   pull_request:
     paths:
       - "images/texlive/**"
+      - "!images/texlive/README.md"
       - ".github/workflows/texlive-image.yaml"
   schedule:
     # Weekly rebuild (Sunday 04:23 UTC) so Alpine security fixes reach the images through

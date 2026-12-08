@@ -1,0 +1,30 @@
+name: "Update TeX Live Docker Hub description"
+on:
+  push:
+    branches: [main]
+    paths:
+      - "images/texlive/README.md"
+      - ".github/workflows/texlive-description.yaml"
+  workflow_dispatch:
+
+concurrency:
+  group: texlive-description
+  cancel-in-progress: true
+
+jobs:
+  description:
+    name: Update Docker Hub description
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Needs a Docker Hub access token with the Read, Write, Delete scope; a token that can
+      # only push images is refused.
+      - name: Push README and short description to Docker Hub
+        uses: peter-evans/dockerhub-description@v5
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          repository: bus1hero/texlive
+          short-description: "TeX Live 2026 on hardened Alpine for dev containers: native musl binaries, one tag per scheme."
+          readme-filepath: images/texlive/README.md
