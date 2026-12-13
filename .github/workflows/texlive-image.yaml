@@ -46,6 +46,11 @@ jobs:
   build:
     name: Build texlive ${{ matrix.scheme }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Sign the build provenance attestation with the workflow's OIDC identity and store it.
+      id-token: write
+      attestations: write
     strategy:
       fail-fast: false
       matrix:
@@ -132,6 +137,7 @@ jobs:
             org.opencontainers.image.licenses=GPL-2.0-only
 
       - name: Build${{ steps.push.outputs.push == 'true' && ' and push' || '' }}
+        id: build
         uses: docker/build-push-action@v7
         with:
           context: images/texlive
@@ -148,6 +154,20 @@ jobs:
           # receives no secrets, so the build arguments recorded in mode=max are safe to publish.
           sbom: true
           provenance: mode=max
+
+      # BuildKit's provenance above is unsigned: anyone holding the Docker Hub token could push
+      # an image with a forged one. This adds a Sigstore-signed SLSA provenance bound to this
+      # repository and workflow, stored on GitHub and pushed next to the image, so a pull can be
+      # checked with `gh attestation verify oci://bus1hero/texlive:<tag> --owner BusHero`.
+      # Storage records are only for organization-owned repositories, so none is created.
+      - name: Attest build provenance
+        if: ${{ steps.push.outputs.push == 'true' }}
+        uses: actions/attest@v4
+        with:
+          subject-name: docker.io/${{ env.IMAGE }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+          create-storage-record: false
 
   cleanup:
     name: Delete old dated tags
