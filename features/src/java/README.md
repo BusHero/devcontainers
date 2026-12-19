@@ -1,13 +1,20 @@
-# Java
 
-# 
+# Java (java)
+
+
+
+## Example Usage
 
 ```json
 "features": {
-    "ghcr.io/bushero/devcontainers/features/java:1.0.2": {}
+    "ghcr.io/BusHero/devcontainers/java:1": {}
 }
 ```
 
+
+
+
+
 ---
 
-_Note: This file was auto-generated from the [devcontainer-feature.json](/features/src/java/devcontainer-feature.json). Add additional notes to a `Notes.md`._
+_Note: This file was auto-generated from the [devcontainer-feature.json](https://github.com/BusHero/devcontainers/blob/main/features/src/java/devcontainer-feature.json).  Add additional notes to a `NOTES.md`._
